@@ -42,9 +42,11 @@ HOST_QUIRKS = {
                      "re-read after each choice.",
     "successfactors": "SuccessFactors: use the profile/resume preview step and compare it with "
                       "the CV before finishing.",
-    "linkedin.com": "LinkedIn Easy Apply: walk every step; answer screening questions from the "
-                    "packet; if a question has no answer in the packet, stop and report filled "
-                    "with the question.",
+    "linkedin.com": "LinkedIn Easy Apply: on the resume step, upload the CV PDF from the packet "
+                    "and select it — never keep a resume LinkedIn pre-selected or one uploaded "
+                    "earlier; report the file name that was selected. Walk every step; answer "
+                    "screening questions from the packet; if a question has no answer in the "
+                    "packet, stop and report filled with the question.",
 }
 GENERIC_QUIRKS = [
     "After clicking Apply, re-read the URL: the host of the form decides the tactics.",

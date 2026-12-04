@@ -24,8 +24,10 @@ a local tracker, and applies through **Aside** — but only to jobs **you approv
    legitimacy) with a **1–5 score**. Below 4.0 is not recommended.
 4. **Contacts** — Alfred's verified email waterfall (careers page → Hunter/Apollo → recruiter via
    Aside → one MX-checked guess).
-5. **CV** — career-ops tailors `cv.md` into an ATS-friendly PDF and its fact gate blocks any claim
-   that is not in your own files. No cover letters.
+5. **CV** — your **master resume `.docx`** with only the summary and experience bullets re-worded
+   for the job: same layout, fonts, title line and page count, converted to PDF with LibreOffice
+   (`scripts/tailor_cv.py`). career-ops's fact gate then blocks any claim that is not in your own
+   files. No other CV template, no cover letters.
 6. **You review** — `/alfred:alfred-approve` (or `alfred review` / `alfred approve <id>` in a
    terminal). Approving a job approves the application; its cold email needs its own yes.
 7. **Apply** — Aside fills the form in your own browser (LinkedIn Easy Apply and every ATS
@@ -43,13 +45,15 @@ from results — all career-ops modes, run from Alfred (see [`RUNBOOK.md`](RUNBO
 /alfred:alfred-setup
 ```
 
-You need **Python 3.8+**, **Node.js 22.13+**, **git**, and **[Aside](https://aside.com)** for the
+You need **Python 3.8+**, **Node.js 22.13+**, **git**, **LibreOffice** (turns the tailored resume
+into a PDF — macOS: `brew install --cask libreoffice`), and **[Aside](https://aside.com)** for the
 browser parts. The wizard:
 
 - builds the venv (`alfred bootstrap`);
 - installs career-ops at a pinned commit, its npm packages and a headless Chromium
   (`alfred careerops-install`);
-- turns your resume `.docx` into `cv.md` (`alfred cv-from-docx`) — reorganized, never invented;
+- keeps your master resume `.docx` in `data/` — the only CV template — and turns it into `cv.md`
+  (`alfred cv-from-docx`), the fact source the gate checks against; reorganized, never invented;
 - writes the career-ops profile and portal list (`alfred careerops-onboard`) and personalizes
   the archetypes the scores are measured against;
 - collects your search and screening answers in chat;
@@ -84,6 +88,9 @@ Terminal: `alfred review`, `alfred approve <id> [--email]`, `alfred skip <id>`, 
 
 - **dry_run** (`config/search.yaml`) — everything is prepared, nothing is submitted or sent.
 - **Your approval** is required for every application, and separately for every cold email.
+- **Your resume, your format** — CVs are made only from your master `.docx`; the name, title,
+  headings, job titles, dates, skills and education are locked in code, and a CV that changes
+  them or runs longer than the master is refused.
 - **Truthful CVs** — career-ops's fact gate blocks numbers and claims not in `cv.md`.
 - **Aside never logs in, never solves a CAPTCHA, never auto-DMs** on LinkedIn.
 - **Caps and pacing** limit how many applications and emails go out per day.

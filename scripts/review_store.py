@@ -122,7 +122,7 @@ def is_paused() -> bool:
 
 _REVIEW_KEYS = ("job_id", "source", "title", "company", "location", "url", "employer_url",
                 "score", "recommendation", "legitimacy", "report", "tracker_num",
-                "cv_pdf", "fact_check", "channel", "easy_apply", "contact_email",
+                "cv_pdf", "what_i_changed", "fact_check", "channel", "easy_apply", "contact_email",
                 "email_source", "verified_mailbox", "repost", "liveness", "output_dir",
                 "apply_url", "ats", "workplace", "workplace_type", "region")
 
@@ -136,7 +136,7 @@ def add_for_review(job: Dict[str, Any]) -> Dict[str, Any]:
     if not isinstance(store, dict):
         store = {}
     rec = {k: job.get(k) for k in _REVIEW_KEYS if job.get(k) is not None}
-    for k in ("report", "cv_pdf", "output_dir"):
+    for k in ("report", "cv_pdf", "what_i_changed", "output_dir"):
         if rec.get(k):
             rec[k] = _portable(rec[k])
     rec["queued_at"] = (store.get(job_id) or {}).get("queued_at") or _now_iso()
@@ -151,7 +151,7 @@ def get_job(job_id: str) -> Optional[Dict[str, Any]]:
     if not isinstance(rec, dict):
         return None
     rec = dict(rec)
-    for k in ("report", "cv_pdf", "output_dir"):
+    for k in ("report", "cv_pdf", "what_i_changed", "output_dir"):
         if rec.get(k):
             rec[k] = _resolved(rec[k])
     return rec
