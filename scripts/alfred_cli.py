@@ -357,9 +357,26 @@ def cmd_doctor(args: argparse.Namespace) -> int:
     checks.append(("ok" if c["cv"]["exists"] else "fail", "cv.md",
                    c["cv"]["path"] if c["cv"]["exists"]
                    else c["cv"]["path"] + " missing — alfred cv-from-docx <resume.docx>"))
-    checks.append(("ok" if c["resume"]["exists"] else "info", "master resume (.docx)",
-                   (c["resume"]["found"][0] if c["resume"]["found"]
-                    else "none in data/ (only needed to create cv.md)")))
+    masters = [p for p in c["resume"]["found"] if not os.path.basename(p).startswith("~$")]
+    if len(masters) == 1:
+        import resume_edit
+        import tailor_cv
+        # the title line must carry the required title (config cv.title, "Product Designer")
+        problems = resume_edit.check(masters[0], masters[0], tailor_cv.required_title())
+        checks.append(("fail" if problems else "ok", "master resume (.docx)",
+                       (problems[0] if problems else masters[0] + "  (the only CV template)")))
+    else:
+        checks.append(("fail", "master resume (.docx)",
+                       "none in data/ — every CV is made from it" if not masters else
+                       "more than one .docx in data/ — keep only the master: "
+                       + ", ".join(os.path.basename(m) for m in masters)))
+    import docx_to_pdf
+    soffice = docx_to_pdf.find_soffice()
+    writer = docx_to_pdf.writer_available() if soffice else None
+    checks.append(("ok" if soffice and writer is not False else "fail", "LibreOffice",
+                   (soffice if writer is not False else soffice + " — Writer module missing")
+                   if soffice else "not found — CVs can't be made "
+                                   "(macOS: brew install --cask libreoffice)"))
 
     # 3) Required secrets filled (required)
     env_vals = _read_env_values(hp["env"])

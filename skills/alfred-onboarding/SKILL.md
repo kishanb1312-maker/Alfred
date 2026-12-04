@@ -36,12 +36,15 @@ OS (`brew install node`, `winget install OpenJS.NodeJS.LTS`, or their distro's p
 them run it; never install system software silently.
 
 Then tell the user what it downloads (career-ops at a pinned commit from GitHub, its npm packages,
-and a headless Chromium for CV PDFs and liveness checks — about 200 MB) and, on their yes:
+and a headless Chromium for liveness checks — about 200 MB) and, on their yes:
 `alfred careerops-install`. It also copies career-ops's personalization templates and writes
 Alfred's house rules into `modes/_custom.md`.
 
 ## Step 3 — CV → `cv.md`
-Ask for the master resume `.docx` (or reuse the one already in `<home>/data/`).
+Ask for the master resume `.docx` (or reuse the one already in `<home>/data/`). **It is the only CV
+template Alfred ever uses** — every tailored CV is this file with the summary and bullets re-worded.
+Keep exactly one `.docx` in `data/`, and check its title line says **Product Designer** (or the
+user's `cv.title`). LibreOffice must be installed to turn it into PDFs (`alfred doctor` checks).
 1. `alfred parse-resume <path>` (copies it into `data/`, shows the extracted fields).
 2. `alfred cv-from-docx <path>` → a first `cv.md`.
 3. Reshape `cv.md` into the shape career-ops's checks read, **using only text already in it**:

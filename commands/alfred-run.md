@@ -26,7 +26,8 @@ every stage.
 4. **Evaluate** — `alfred:job-evaluator`: career-ops triage, then the full A–H report + 1–5 score
    for jobs that pass, saved to `reports/` and the tracker.
 5. **Contacts** — `alfred:contact-finder` for jobs at or above `min_score` (default 4.0).
-6. **CV** — `alfred:cv-tailor`: tailored CV PDF + fact gate + short email draft → review list.
+6. **CV** — `alfred:cv-tailor`: the master resume `.docx` with only summary + bullets re-worded
+   (`scripts/tailor_cv.py`, never another template) → PDF + fact gate + short email draft → review list.
 7. **Review** — show the review list (`alfred_cli.py review`) and stop for the user's decisions.
    Nothing new is applied in this run unless the user approves jobs now
    (`/alfred:alfred-approve`), in which case run step 8.

@@ -82,8 +82,10 @@ Watch the Aside session and give the user a one-line status about every 60 secon
   after each add.
 - **SuccessFactors-family** — use the profile/resume preview step and compare it with the CV
   before finishing.
-- **LinkedIn Easy Apply** — walk every step; answer screening questions from the packet; on a
-  question with no sourced answer, stop and report `filled` with the question.
+- **LinkedIn Easy Apply** — on the resume step, **upload this job's CV PDF and select it**; never
+  keep the resume LinkedIn pre-selects or any one uploaded earlier, and report the selected file
+  name in `notes`. Walk every step; answer screening questions from the packet; on a question with
+  no sourced answer, stop and report `filled` with the question.
 
 **Proof of submission.** Mark a job applied only on `status: submitted` with a confirmation
 (success page text or a confirmation email). `filled`/`blocked` → keep it queued, tell the user

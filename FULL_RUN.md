@@ -42,7 +42,8 @@ first), stopping at `caps.applies_per_day`. No other job is approved. A job with
 2. **Verify** — `job-verifier`.
 3. **Evaluate** — `job-evaluator` (triage, then A–H + 1–5 score; reports + tracker).
 4. **Contacts** — `contact-finder` for jobs at or above `min_score`.
-5. **CV** — `cv-tailor` (tailored CV PDF per company + fact gate + email draft → review list).
+5. **CV** — `cv-tailor` (the master resume with only summary + bullets re-worded, as a PDF per
+   company — never another template, title stays Product Designer — + fact gate + email draft → review list).
 6. **Approve** — per the rule above.
 7. **Apply** — `application-agent` through Aside, `apply.auto_submit`:
    - Applied only with the site's confirmation; every attempt logged with

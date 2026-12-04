@@ -9,6 +9,13 @@ roles:
   - Product Designer
   - UX Designer
 
+# Your CV. Every tailored CV is your master resume .docx in data/ with only the summary
+# and experience bullets re-worded — never another template. `title` is what the
+# master's title line must say; it is never changed per job (a "UX Designer" posting
+# still gets the Product Designer CV).
+cv:
+  title: Product Designer
+
 locations:
   - Bengaluru, India
   - Remote

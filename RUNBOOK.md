@@ -54,7 +54,8 @@ triage, score ("4.3/5"), recommendation, legitimacy, report, tracker_num, needs_
 # contact-finder
 contact_email, recipient_name, email_source, email_confidence, verified_mailbox
 # cv-tailor
-cv_pdf, cv_html, fact_check (pass|warn|block), fact_warnings, output_dir, email_staged
+cv_pdf, cv_docx, cv_text, what_i_changed, fact_check (pass|warn|block|unavailable), fact_warnings,
+output_dir, email_staged   — CV made by scripts/tailor_cv.py from the master resume .docx only
 # application-agent
 applied_date, apply_result {status, confirmation, final_url}
 ```

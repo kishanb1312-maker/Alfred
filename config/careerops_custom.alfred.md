@@ -13,7 +13,7 @@ never add facts about the candidate.
    tool; run `aside guide` once first). Aside drives the user's own signed-in
    browser. Never use Playwright MCP, the Claude browser extension, or a built-in
    browser pane. Node scripts that use the Playwright *library* headless
-   (`generate-pdf.mjs`, `check-liveness.mjs`, `browser-extract.mjs`) still run.
+   (`check-liveness.mjs`, `browser-extract.mjs`) still run.
 3. **LinkedIn / Indeed / Wellfound pages** are read through Aside only, one attempt
    per posting (the LinkedIn JD loading guard still applies).
 4. **Unattended inside Alfred.** When Alfred runs a mode as part of a pipeline stage,
@@ -25,4 +25,12 @@ never add facts about the candidate.
 6. **Tracker writes** go through `merge-tracker.mjs` and `set-status.mjs` as usual.
    Alfred has no Notion and no Telegram; never mention either.
 7. **No community asks, no update prompts** inside Alfred runs.
+8. **The CV is the user's master resume — career-ops never designs it.** Do not run
+   the `pdf` mode, `build-cv-html.mjs` or `generate-pdf.mjs` for the candidate's CV,
+   and do not offer to. Alfred makes every CV with `scripts/tailor_cv.py`: the master
+   `.docx` with only the summary and experience bullets re-worded — same layout,
+   fonts, colours, section order, page count and title line. The title is the
+   master's (**Product Designer**); never retitle the CV to match a job ("UX
+   Designer", "UI Designer"). A report's customization plan may suggest keywords to
+   surface in those paragraphs, never a new title, section, layout or template.
 <!-- ALFRED HOUSE RULES END -->

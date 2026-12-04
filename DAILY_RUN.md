@@ -21,7 +21,7 @@ write what you assumed to `data/run_assumptions.md`, and continue.
 2. `job-verifier` → `data/verified_jobs.json` (closed and stale postings dropped)
 3. `job-evaluator` → career-ops triage, then A–H reports + 1–5 scores, tracker rows
 4. `contact-finder` → contact emails for jobs at or above `min_score`
-5. `cv-tailor` → tailored CV PDFs + fact gate + email drafts → review list
+5. `cv-tailor` → CV PDFs made from the master resume .docx (text edits only) + fact gate + email drafts → review list
 
 Do **not** run the application agent on new jobs: I approve them myself. Jobs already in
 `data/approved_queue.json` from earlier approvals may be applied (stage 7), respecting dry_run,
