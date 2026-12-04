@@ -42,3 +42,5 @@ batch/
 tmp/
 scripts/local/
 config/*.backup-*
+config/*.bak-*
+config/*.bak
