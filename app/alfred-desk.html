@@ -1,0 +1,689 @@
+<title>Alfred</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions": ["full-access"]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,700&family=Figtree:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: desktop app shell — draggable title bar, tab strip, one scrolling work area. Dense, scan-first. */
+:root{
+  --bg:#f5f6f8; --panel:#ffffff; --sunk:#eceef3; --line:#dcdfe7; --fg:#171a22; --muted:#5d6475;
+  --accent:#2948c4; --accent-ink:#ffffff; --accent-soft:#e3e8fb;
+  --good:#1d7a4a; --good-soft:#dcf2e5; --warn:#a15c00; --warn-soft:#fdeccd; --bad:#b4282e; --bad-soft:#fbe1e1;
+  --f-display:"Bricolage Grotesque", "Figtree", system-ui, sans-serif;
+  --f-body:"Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --f-mono:"JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
+  --bg:#12141a; --panel:#1a1d25; --sunk:#22262f; --line:#2e3340; --fg:#e8eaf0; --muted:#9aa1b2;
+  --accent:#8aa2ff; --accent-ink:#0f1320; --accent-soft:#252d4a;
+  --good:#5fd394; --good-soft:#173527; --warn:#f2b25c; --warn-soft:#3a2a12; --bad:#ff8a8f; --bad-soft:#3d1c1f; color-scheme:dark } }
+:root[data-theme="dark"]{
+  --bg:#12141a; --panel:#1a1d25; --sunk:#22262f; --line:#2e3340; --fg:#e8eaf0; --muted:#9aa1b2;
+  --accent:#8aa2ff; --accent-ink:#0f1320; --accent-soft:#252d4a;
+  --good:#5fd394; --good-soft:#173527; --warn:#f2b25c; --warn-soft:#3a2a12; --bad:#ff8a8f; --bad-soft:#3d1c1f; color-scheme:dark }
+html,body{height:100%}
+body{background:var(--bg);color:var(--fg);font-family:var(--f-body);font-size:14px;line-height:1.45}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+a{color:var(--accent)}
+.num{font-variant-numeric:tabular-nums}
+.mono{font-family:var(--f-mono);font-size:12px}
+
+#app{display:flex;flex-direction:column;height:100%}
+.titlebar{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding-block:10px;padding-left:max(84px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));border-bottom:1px solid var(--line);background:var(--panel);-webkit-app-region:drag;app-region:drag}
+.titlebar button,.titlebar a,.titlebar .chip{-webkit-app-region:no-drag;app-region:no-drag}
+.brand{font-family:var(--f-display);font-weight:700;font-size:18px;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.brand small{font-family:var(--f-body);font-weight:500;font-size:12px;color:var(--muted)}
+.spacer{flex:1}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.chip .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.chip.live{background:var(--good-soft);color:var(--good)}
+.chip.dry{background:var(--warn-soft);color:var(--warn)}
+.chip.paused{background:var(--bad-soft);color:var(--bad)}
+.btn{border:1px solid var(--line);background:var(--panel);padding:6px 12px;border-radius:8px;font-weight:600;font-size:13px}
+.btn:hover{background:var(--sunk)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.primary:hover{filter:brightness(1.07)}
+.btn.danger{color:var(--bad)}
+.btn[disabled]{opacity:.5;cursor:default}
+.btn.sm{padding:3px 9px;font-size:12px;border-radius:6px}
+
+.tabs{display:flex;gap:2px;padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px));border-bottom:1px solid var(--line);background:var(--panel);overflow-x:auto}
+.tab{border:0;background:none;padding:10px 14px;font-weight:600;color:var(--muted);border-bottom:2px solid transparent;white-space:nowrap}
+.tab[aria-selected="true"]{color:var(--fg);border-bottom-color:var(--accent)}
+.tab .count{margin-left:6px;font-size:11px;padding:1px 7px;border-radius:999px;background:var(--sunk);color:var(--muted)}
+.tab .count.hot{background:var(--accent);color:var(--accent-ink)}
+
+main{flex:1;overflow:auto;padding-block:20px;padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px))}
+.view{display:flex;flex-direction:column;gap:20px;max-width:1280px;margin:0 auto}
+h2{font-family:var(--f-display);font-weight:700;font-size:17px;margin:0;text-wrap:balance}
+h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin:0;font-weight:600}
+.sub{color:var(--muted);font-size:13px;margin:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.row{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.stat{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.stat b{font-family:var(--f-display);font-size:28px;font-weight:700;line-height:1.1}
+.stat span{color:var(--muted);font-size:12.5px}
+.stat.attn{border-color:var(--accent);box-shadow:inset 3px 0 0 var(--accent)}
+
+.seg{display:inline-flex;background:var(--sunk);border-radius:9px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:5px 12px;border-radius:7px;font-weight:600;font-size:13px;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--panel);color:var(--fg);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+table.days td,table.days th{text-align:right}
+table.days td:first-child,table.days th:first-child{text-align:left}
+table.days tbody tr{cursor:default}
+table.days tr.today td{font-weight:700}
+table.days td.zero{color:var(--muted)}
+.grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px}
+@media (max-width:900px){.grid2{grid-template-columns:1fr}}
+
+.funnel{display:flex;flex-direction:column;gap:8px}
+.fstep{display:grid;grid-template-columns:150px 1fr 56px;gap:10px;align-items:center;font-size:13px}
+.fbar{height:18px;background:var(--sunk);border-radius:5px;overflow:hidden}
+.fbar i{display:block;height:100%;background:var(--accent);border-radius:5px;min-width:2px}
+.fstep .n{text-align:right;font-weight:600}
+
+.timeline{display:flex;flex-direction:column}
+.tl{display:grid;grid-template-columns:18px 1fr auto;gap:10px;align-items:start;padding:7px 0;border-bottom:1px dashed var(--line)}
+.tl:last-child{border-bottom:0}
+.tl .mark{width:10px;height:10px;border-radius:50%;margin-top:5px;background:var(--line)}
+.tl .mark.on{background:var(--good)}
+.tl .when{color:var(--muted);font-size:12px;white-space:nowrap}
+
+.toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.toolbar input,.toolbar select{border:1px solid var(--line);background:var(--panel);border-radius:8px;padding:6px 10px;font:inherit;color:var(--fg);min-width:0}
+.toolbar input{flex:1 1 220px}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+table{border-collapse:collapse;width:100%;min-width:860px}
+th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-size:11.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;background:var(--sunk);position:sticky;top:0;cursor:pointer;user-select:none;white-space:nowrap}
+tbody tr{cursor:pointer}
+tbody tr:hover{background:var(--sunk)}
+tbody tr:last-child td{border-bottom:0}
+td.co{font-weight:600}
+td .role{color:var(--muted);font-size:12.5px}
+.score{display:inline-block;min-width:38px;text-align:center;padding:2px 6px;border-radius:6px;font-weight:700;font-variant-numeric:tabular-nums;font-size:12.5px}
+.s-hi{background:var(--good-soft);color:var(--good)}
+.s-mid{background:var(--warn-soft);color:var(--warn)}
+.s-lo{background:var(--sunk);color:var(--muted)}
+.status{display:inline-block;padding:2px 8px;border-radius:999px;font-size:11.5px;font-weight:600;background:var(--sunk);color:var(--muted);white-space:nowrap}
+.st-applied{background:var(--good-soft);color:var(--good)}
+.st-approved,.st-review{background:var(--accent-soft);color:var(--accent)}
+.st-skip,.st-rejected,.st-discarded{background:var(--bad-soft);color:var(--bad)}
+.st-filled,.st-blocked{background:var(--warn-soft);color:var(--warn)}
+.links{display:flex;gap:6px;flex-wrap:wrap}
+
+.jobcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(320px,1fr));gap:12px}
+.jc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.jc .top{display:flex;justify-content:space-between;gap:8px;align-items:flex-start}
+.jc .t{font-weight:700}
+.jc .meta{color:var(--muted);font-size:12.5px;display:flex;gap:8px;flex-wrap:wrap}
+.jc .acts{display:flex;gap:6px;flex-wrap:wrap;margin-top:auto;padding-top:4px}
+
+pre.log{margin:0;white-space:pre-wrap;word-break:break-word;font-family:var(--f-mono);font-size:12px;line-height:1.55;max-height:60vh;overflow:auto;background:var(--sunk);border-radius:8px;padding:12px}
+.empty{color:var(--muted);padding:18px;text-align:center;border:1px dashed var(--line);border-radius:12px}
+
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(460px,100%);background:var(--panel);border-left:1px solid var(--line);box-shadow:-12px 0 32px rgba(0,0,0,.12);padding:20px;padding-top:calc(20px + env(safe-area-inset-top,0px));padding-right:max(20px, env(safe-area-inset-right,0px));overflow:auto;display:flex;flex-direction:column;gap:14px;z-index:20}
+.kv{display:grid;grid-template-columns:120px 1fr;gap:6px 12px;font-size:13px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0;min-width:0;word-break:break-word}
+
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--fg);color:var(--bg);padding:9px 16px;border-radius:10px;font-weight:600;font-size:13px;z-index:30;max-width:90%}
+.toast.err{background:var(--bad);color:#fff}
+
+#gate{min-height:100%;display:flex;align-items:center;justify-content:center;padding-block:40px;padding-left:max(16px, env(safe-area-inset-left,0px));padding-right:max(16px, env(safe-area-inset-right,0px))}
+#gate .card{max-width:520px;gap:14px}
+#gate h1{font-family:var(--f-display);font-size:30px;margin:0;letter-spacing:-.02em}
+.preview{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.preview div{background:var(--sunk);border-radius:8px;padding:10px;font-size:12px;color:var(--muted)}
+.preview b{display:block;font-family:var(--f-display);font-size:20px;color:var(--fg)}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div id="gate">
+  <div class="card">
+    <h1>Alfred</h1>
+    <p class="sub" id="gateMsg">Your job-search desk: every job Alfred found, its score, what is waiting for your approval, what was applied and which emails are scheduled. It reads Alfred's files on this Mac, so it runs as a desktop app.</p>
+    <div class="preview" aria-hidden="true">
+      <div><b>Jobs</b>tracker + scores</div>
+      <div><b>Review</b>approve or skip</div>
+      <div><b>Run</b>progress + log</div>
+    </div>
+    <div class="row"><button class="btn primary" id="installBtn" hidden>Install as app</button></div>
+    <p class="sub" id="gateNote">Open it in the Claude desktop app and choose Install as app.</p>
+  </div>
+</div>
+
+<div id="app" hidden>
+  <header class="titlebar">
+    <div class="brand">Alfred <small id="homeLabel"></small></div>
+    <span class="chip" id="modeChip"><span class="dot"></span><span>—</span></span>
+    <span class="chip" id="pauseChip" hidden><span class="dot"></span>Paused</span>
+    <div class="spacer"></div>
+    <span class="sub" id="updated"></span>
+    <button class="btn" id="refreshBtn">Refresh</button>
+    <button class="btn" id="pauseBtn" disabled>Pause</button>
+  </header>
+  <nav class="tabs" role="tablist" id="tabs">
+    <button class="tab" role="tab" data-view="overview">Overview</button>
+    <button class="tab" role="tab" data-view="jobs">Jobs<span class="count" id="cJobs">0</span></button>
+    <button class="tab" role="tab" data-view="review">Review<span class="count" id="cReview">0</span></button>
+    <button class="tab" role="tab" data-view="emails">Emails<span class="count" id="cEmails">0</span></button>
+    <button class="tab" role="tab" data-view="log">Run log</button>
+  </nav>
+  <main>
+    <section class="view" id="v-access" hidden>
+      <div class="card">
+        <h2>Allow Alfred to read its files</h2>
+        <p class="sub">The app reads the tracker, reports and queues in your Alfred folder, and runs Alfred's own commands when you press Approve, Skip, Pause or Resume. It never submits an application or sends an email itself.</p>
+        <div class="row"><button class="btn primary" id="grantBtn">Allow access</button><button class="btn" id="manageBtn" hidden>Open permissions</button></div>
+        <p class="sub" id="accessNote"></p>
+      </div>
+    </section>
+
+    <section class="view" id="v-overview" hidden>
+      <div class="row">
+        <div class="seg" role="group" aria-label="Period" id="period">
+          <button data-p="today">Today</button><button data-p="yesterday">Yesterday</button><button data-p="week">Last 7 days</button><button data-p="all">All time</button>
+        </div>
+        <span class="sub" id="periodLabel"></span>
+        <div class="spacer"></div>
+        <button class="btn sm" id="periodJobs">See these jobs</button>
+      </div>
+      <div class="stats" id="stats"></div>
+      <div class="card">
+        <div><h2>Day by day</h2><p class="sub">The last 7 days. Found counts new jobs after de-duplication; Evaluated uses the tracker's date.</p></div>
+        <div class="tablewrap"><table class="days" style="min-width:560px">
+          <thead><tr><th>Day</th><th>Found</th><th>Evaluated</th><th>Score ≥ min</th><th>Approved</th><th>Applied</th><th>Emails</th></tr></thead>
+          <tbody id="daysBody"></tbody>
+        </table></div>
+      </div>
+      <div class="grid2">
+        <div class="card">
+          <div><h2>Last run, stage by stage</h2><p class="sub">Counts from the files each stage wrote.</p></div>
+          <div class="funnel" id="funnel"></div>
+        </div>
+        <div class="card">
+          <div><h2>Stage files</h2><p class="sub">When each stage last wrote its output.</p></div>
+          <div class="timeline" id="timeline"></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="row"><h2>Best matches not yet applied</h2><div class="spacer"></div><button class="btn sm" data-go="jobs">All jobs</button></div>
+        <div class="jobcards" id="topJobs"></div>
+      </div>
+    </section>
+
+    <section class="view" id="v-jobs" hidden>
+      <div class="toolbar">
+        <input id="q" type="search" placeholder="Search company, role, notes" aria-label="Search jobs">
+        <select id="fStatus" aria-label="Filter by status"><option value="">All statuses</option></select>
+        <select id="fDate" aria-label="Filter by date">
+          <option value="">Any date</option><option value="today">Today</option><option value="yesterday">Yesterday</option><option value="week">Last 7 days</option>
+        </select>
+        <select id="fScore" aria-label="Filter by score">
+          <option value="0">Any score</option><option value="4">4.0 and up</option><option value="3.5">3.5 and up</option>
+        </select>
+        <span class="sub num" id="jobsShown"></span>
+      </div>
+      <div class="tablewrap"><table>
+        <thead><tr>
+          <th data-sort="num">#</th><th data-sort="company">Company / role</th><th data-sort="score">Score</th>
+          <th data-sort="status">Status</th><th data-sort="where">Where</th><th data-sort="date">Date</th><th>Open</th>
+        </tr></thead>
+        <tbody id="jobsBody"></tbody>
+      </table></div>
+    </section>
+
+    <section class="view" id="v-review" hidden>
+      <div><h2>Waiting for your decision</h2><p class="sub">Tailored and fact-checked. Approve sends the job to the apply queue; Approve + email also clears its cold email.</p></div>
+      <div class="jobcards" id="pending"></div>
+      <div><h2>Approved, not applied yet</h2><p class="sub">The next run applies these through Aside, within the daily cap.</p></div>
+      <div class="jobcards" id="approved"></div>
+      <div><h2>Apply attempts</h2></div>
+      <div class="jobcards" id="attempts"></div>
+    </section>
+
+    <section class="view" id="v-emails" hidden>
+      <div><h2>Scheduled emails</h2><p class="sub">Scheduled in Gmail with that job's own CV attached.</p></div>
+      <div class="tablewrap"><table>
+        <thead><tr><th>To</th><th>Subject</th><th>Job</th><th>Send time</th><th>Status</th><th>CV</th></tr></thead>
+        <tbody id="mailBody"></tbody>
+      </table></div>
+      <div><h2>Drafts not scheduled</h2></div>
+      <div class="jobcards" id="drafts"></div>
+    </section>
+
+    <section class="view" id="v-log" hidden>
+      <div class="card">
+        <div class="row"><h2>Start a run</h2></div>
+        <p class="sub">Paste this into Claude Code in the Alfred folder. Alfred runs unattended and this app updates as each stage writes its files.</p>
+        <div class="row"><code class="mono" id="runPrompt">Run Alfred unattended following FULL_RUN.md</code><button class="btn sm" id="copyRun">Copy</button></div>
+        <div class="row"><button class="btn sm" id="openDash">Open last HTML report</button><button class="btn sm" id="openFolder">Show Alfred folder</button></div>
+      </div>
+      <div class="card">
+        <div><h2>Sources in the last find</h2></div>
+        <div class="tablewrap"><table style="min-width:420px">
+          <thead><tr><th>Source</th><th>Status</th><th>Jobs</th><th>Note</th></tr></thead>
+          <tbody id="srcBody"></tbody>
+        </table></div>
+      </div>
+      <div class="card">
+        <div class="row"><h2>Run notes</h2><div class="spacer"></div><span class="sub">data/run_assumptions.md, newest last</span></div>
+        <pre class="log" id="log"></pre>
+      </div>
+    </section>
+  </main>
+</div>
+
+<aside class="drawer" id="drawer" hidden aria-label="Job details"></aside>
+<div class="toast" id="toast" hidden role="status"></div>
+
+<script type="module">
+const HOME = "~/Documents/WarmApply";            // Alfred home (ALFRED_HOME)
+const WINDOW = { titleBarStyle: "hiddenInset", dragHeight: 48, width: 1240, height: 820, minWidth: 880, minHeight: 600 };
+const $ = (s) => document.querySelector(s);
+const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = String(text); return n; };
+const S = { tracker: [], evalById: {}, evalByNum: {}, review: {}, decisions: {}, approved: [], applyRes: {}, sched: {}, drafts: {}, cfg: {}, paused: false, files: {}, finderReport: [], log: "", homeAbs: "" };
+let desktop = null, sortKey = "score", sortDir = -1, busy = false, lastSig = "";
+
+function toast(msg, err) { const t = $("#toast"); t.textContent = msg; t.className = "toast" + (err ? " err" : ""); t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => (t.hidden = true), 3500); }
+const path = (rel) => HOME + "/" + rel;
+async function readText(rel) { try { return await desktop.fs.readFile(path(rel), "utf8"); } catch (e) { if (/^ENOENT/.test(e.message)) return null; throw e; } }
+async function readJSON(rel, fb) { const t = await readText(rel); if (t == null) return fb; try { return JSON.parse(t); } catch { return fb; } }
+async function mtime(rel) { try { return (await desktop.fs.stat(path(rel))).mtimeMs; } catch { return null; } }
+const num = (s) => { const m = /([\d.]+)\s*\/\s*5/.exec(s || ""); return m ? parseFloat(m[1]) : null; };
+const scoreCls = (v) => v == null ? "s-lo" : v >= 4 ? "s-hi" : v >= 3.5 ? "s-mid" : "s-lo";
+const fmtTime = (ms) => ms ? new Date(ms).toLocaleString(undefined, { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }) : "never";
+const safeUrl = (u) => (typeof u === "string" && u.startsWith("https://")) ? u : null;
+const linkIn = (cell) => { const m = /\]\(([^)]+)\)/.exec(cell || ""); return m ? m[1] : null; };
+const plain = (cell) => (cell || "").replace(/\[([^\]]*)\]\([^)]*\)/g, "$1").trim();
+
+/* ---------- icon ---------- */
+function drawIcon() {
+  const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d");
+  const r = 56; g.fillStyle = "#1e2b6b"; g.beginPath(); g.roundRect(8, 8, 240, 240, r); g.fill();
+  g.fillStyle = "#3f62e0"; g.beginPath(); g.roundRect(8, 150, 240, 98, [0, 0, r, r]); g.fill();
+  g.fillStyle = "#ffffff"; g.font = "700 150px Georgia, serif"; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillText("A", 128, 178);
+  g.strokeStyle = "#7ee0a6"; g.lineWidth = 16; g.lineCap = "round"; g.lineJoin = "round";
+  g.beginPath(); g.moveTo(160, 212); g.lineTo(184, 232); g.lineTo(224, 186); g.stroke();
+  return c.toDataURL("image/png");
+}
+
+/* ---------- loading ---------- */
+function parseTracker(md) {
+  const rows = [];
+  for (const line of (md || "").split("\n")) {
+    if (!line.startsWith("| ") || line.startsWith("| #") || /^\|\s*-/.test(line)) continue;
+    const cells = line.replace(/^\|\s?/, "").replace(/\s?\|\s*$/, "").split(" | ");
+    if (cells.length < 10) continue;
+    const [n, date, company, role, score, status, pdf, report] = cells;
+    const url = cells[cells.length - 1], notes = cells.slice(8, -1).join(" | ");
+    rows.push({ num: parseInt(n, 10), date: date.trim(), company: plain(company), role: plain(role), scoreText: score.trim(), score: num(score),
+      status: plain(status), pdf: pdf.trim(), report: linkIn(report), notes: plain(notes), url: linkIn(url) });
+  }
+  return rows;
+}
+function parseCfg(y) {
+  const g = (re) => { const m = re.exec(y || ""); return m ? m[1] : null; };
+  return { dry: g(/^dry_run:\s*(\w+)/m) === "true", applyCap: g(/applies_per_day:\s*(\d+)/), mailCap: g(/emails_per_day:\s*(\d+)/),
+    minScore: parseFloat(g(/^min_score:\s*([\d.]+)/m) || "4"), mailMode: g(/^\s+mode:\s*(\w+)/m), autoSubmit: g(/auto_submit:\s*(\w+)/) };
+}
+const STAGES = [
+  ["Find", "data/finder_output.json"], ["Verify", "data/verified_jobs.json"], ["Evaluate", "data/evaluation_output.json"],
+  ["Tracker", "data/applications.md"], ["Review list", "data/review_queue.json"], ["Approve", "data/approved_queue.json"],
+  ["Apply", "data/apply_results.json"], ["Emails", "data/scheduled_emails.json"], ["Run notes", "data/run_assumptions.md"],
+];
+async function signature() { const ms = await Promise.all([...STAGES.map((s) => mtime(s[1])), mtime("data/paused.flag"), mtime("config/search.yaml"), mtime("data/job_decisions.json"), mtime("data/applied_history.json")]); return ms.join(",") + "|" + dayKey(Date.now()); }
+
+/* ---------- dates ---------- */
+const pad = (n) => String(n).padStart(2, "0");
+function dayKey(ms) { const d = new Date(ms); return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+function tsDay(ts) { const ms = Date.parse(ts || ""); return isNaN(ms) ? null : dayKey(ms); }
+function lastDays(n, skip = 0) { const out = []; for (let i = skip; i < skip + n; i++) { const d = new Date(); d.setHours(12, 0, 0, 0); d.setDate(d.getDate() - i); out.push(dayKey(d.getTime())); } return out; }
+function daySet(period) { return period === "today" ? new Set(lastDays(1)) : period === "yesterday" ? new Set(lastDays(1, 1)) : period === "week" ? new Set(lastDays(7)) : null; }
+function dayEvents() {
+  const ok = (r) => (r.score ?? 0) >= S.cfg.minScore;
+  return {
+    found: Object.values(S.history).map((h) => tsDay(h?.ts)),
+    evaluated: S.tracker.map((r) => r.date),
+    good: S.tracker.filter(ok).map((r) => r.date),
+    approved: Object.values(S.decisions).filter((d) => d?.decision === "approved").map((d) => tsDay(d.ts)),
+    applied: Object.values(S.applyRes).filter((r) => r?.status === "submitted").map((r) => tsDay(r.ts)),
+    emails: Object.values(S.sched).filter((m) => m?.status === "scheduled").map((m) => tsDay(m.ts)),
+  };
+}
+const countIn = (days, set) => set ? days.filter((d) => d && set.has(d)).length : days.length;
+let period = "today";
+try { period = localStorage.getItem("alfred.period") || "today"; } catch {}
+const PERIOD_TEXT = { today: "Today", yesterday: "Yesterday", week: "Last 7 days", all: "All time" };
+function prettyDay(key) { const [y, m, d] = key.split("-").map(Number); return new Date(y, m - 1, d).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }); }
+
+async function load(force) {
+  if (busy) return; busy = true;
+  try {
+    const sig = await signature();
+    if (!force && sig === lastSig) return;
+    lastSig = sig;
+    const [tracker, evalOut, review, dec, approved, applyRes, sched, drafts, cfg, paused, finder, verified, finderRep, log, history] = await Promise.all([
+      readText("data/applications.md"), readJSON("data/evaluation_output.json", []), readJSON("data/review_queue.json", {}),
+      readJSON("data/job_decisions.json", {}), readJSON("data/approved_queue.json", []), readJSON("data/apply_results.json", {}),
+      readJSON("data/scheduled_emails.json", {}), readJSON("data/email_drafts.json", {}), readText("config/search.yaml"),
+      desktop.fs.exists(path("data/paused.flag")), readJSON("data/finder_output.json", []), readJSON("data/verified_jobs.json", []),
+      readJSON("data/finder_report.json", []), readText("data/run_assumptions.md"), readJSON("data/applied_history.json", {}),
+    ]);
+    S.history = history && typeof history === "object" ? history : {};
+    S.tracker = parseTracker(tracker);
+    S.evalById = {}; S.evalByNum = {};
+    for (const j of Array.isArray(evalOut) ? evalOut : []) { if (j && j.job_id) S.evalById[j.job_id] = j; if (j && j.tracker_num != null) S.evalByNum[j.tracker_num] = j; }
+    S.evalList = Array.isArray(evalOut) ? evalOut : [];
+    S.review = review && typeof review === "object" ? review : {};
+    S.decisions = dec || {}; S.approved = Array.isArray(approved) ? approved : []; S.applyRes = applyRes || {};
+    S.sched = sched || {}; S.drafts = drafts || {}; S.cfg = parseCfg(cfg); S.paused = !!paused;
+    S.finderCount = Array.isArray(finder) ? finder.length : 0; S.verifiedCount = Array.isArray(verified) ? verified.length : 0;
+    S.finderReport = Array.isArray(finderRep) ? finderRep : []; S.log = log || "";
+    S.files = {}; for (const [, f] of STAGES) S.files[f] = await mtime(f);
+    renderAll();
+    $("#updated").textContent = "Updated " + new Date().toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" });
+  } catch (e) {
+    toast("Could not read Alfred's files: " + e.message, true);
+  } finally { busy = false; }
+}
+
+/* ---------- derived ---------- */
+function jobStatus(row) {
+  const ev = S.evalByNum[row.num]; const id = ev?.job_id;
+  if (id && S.applyRes[id]) return S.applyRes[id].status === "submitted" ? "Applied" : cap(S.applyRes[id].status);
+  if (/applied/i.test(row.status)) return "Applied";
+  if (id && S.approved.includes(id)) return "Approved";
+  if (id && S.review[id] && !S.decisions[id]) return "Review";
+  if (id && S.decisions[id]?.decision === "skipped") return "Skipped";
+  return row.status || "Evaluated";
+}
+const cap = (s) => s ? s[0].toUpperCase() + s.slice(1) : s;
+const stCls = (s) => "status st-" + (s || "").toLowerCase().replace(/[^a-z]/g, "");
+function where(row) { const ev = S.evalByNum[row.num]; if (!ev) return ""; return [ev.workplace, ev.location].filter(Boolean).join(" · "); }
+function pendingReview() { return Object.values(S.review).filter((j) => j && !S.decisions[j.job_id] && !S.approved.includes(j.job_id)); }
+function approvedNotApplied() { return S.approved.filter((id) => S.applyRes[id]?.status !== "submitted"); }
+
+/* ---------- render ---------- */
+function renderAll() {
+  const mode = $("#modeChip"); mode.className = "chip " + (S.cfg.dry ? "dry" : "live"); mode.lastChild.textContent = S.cfg.dry ? "Dry run" : "Live";
+  $("#pauseChip").hidden = !S.paused; $("#pauseChip").className = "chip paused";
+  const pb = $("#pauseBtn"); pb.disabled = false; pb.textContent = S.paused ? "Resume" : "Pause"; pb.className = "btn" + (S.paused ? " primary" : "");
+  const pend = pendingReview();
+  $("#cJobs").textContent = S.tracker.length;
+  $("#cReview").textContent = pend.length; $("#cReview").className = "count" + (pend.length ? " hot" : "");
+  $("#cEmails").textContent = Object.keys(S.sched).length;
+  desktop.app.dock.setBadge(pend.length ? String(pend.length) : "").catch(() => {});
+  renderOverview(pend); renderJobs(); renderReview(pend); renderEmails(); renderLog();
+}
+
+function renderOverview(pend) {
+  const ev = dayEvents(); const set = daySet(period); const minTxt = S.cfg.minScore.toFixed(1);
+  for (const b of document.querySelectorAll("#period button")) b.setAttribute("aria-pressed", String(b.dataset.p === period));
+  const days = set ? [...set].sort() : null;
+  $("#periodLabel").textContent = !days ? "Everything Alfred has recorded" : days.length === 1 ? prettyDay(days[0]) : `${prettyDay(days[0])} – ${prettyDay(days[days.length - 1])}`;
+  $("#periodJobs").hidden = period === "all";
+  const stats = [
+    [countIn(ev.found, set), "new jobs found"], [countIn(ev.evaluated, set), "evaluated"], [countIn(ev.good, set), `scored ${minTxt} or more`],
+    [countIn(ev.approved, set), "approved"], [countIn(ev.applied, set), "applied"], [countIn(ev.emails, set), "emails scheduled"],
+    [pend.length, "waiting for you now", pend.length > 0],
+  ];
+  const box = $("#stats"); box.replaceChildren();
+  for (const [n, label, attn] of stats) { const d = el("div", "stat" + (attn ? " attn" : "")); d.append(el("b", "num", n), el("span", null, label)); box.append(d); }
+  const db = $("#daysBody"); db.replaceChildren(); const today = dayKey(Date.now());
+  for (const day of lastDays(7)) {
+    const one = new Set([day]); const tr = el("tr", day === today ? "today" : "");
+    tr.append(el("td", null, day === today ? "Today · " + prettyDay(day) : prettyDay(day)));
+    for (const k of ["found", "evaluated", "good", "approved", "applied", "emails"]) { const n = countIn(ev[k], one); tr.append(el("td", "num" + (n ? "" : " zero"), n)); }
+    db.append(tr);
+  }
+
+  const tailored = S.evalList.filter((j) => j.cv_pdf).length;
+  const steps = [["Found", S.finderCount], ["Still open", S.verifiedCount], ["Evaluated", S.evalList.length],
+    [`Score ≥ ${S.cfg.minScore.toFixed(1)}`, S.evalList.filter((j) => (num(j.score) ?? 0) >= S.cfg.minScore).length],
+    ["CV tailored", tailored], ["Approved", S.approved.length], ["Applied", Object.values(S.applyRes).filter((r) => r.status === "submitted").length]];
+  const max = Math.max(1, ...steps.map((s) => s[1]));
+  const f = $("#funnel"); f.replaceChildren();
+  for (const [label, n] of steps) {
+    const r = el("div", "fstep"); const bar = el("div", "fbar"); const i = el("i"); i.style.width = (n / max * 100) + "%"; bar.append(i);
+    r.append(el("span", null, label), bar, el("span", "n num", n)); f.append(r);
+  }
+  const tl = $("#timeline"); tl.replaceChildren();
+  for (const [label, file] of STAGES) {
+    const ms = S.files[file]; const r = el("div", "tl"); const mk = el("span", "mark" + (ms ? " on" : ""));
+    const mid = el("div"); mid.append(el("div", null, label), el("div", "mono sub", file));
+    r.append(mk, mid, el("span", "when", fmtTime(ms))); tl.append(r);
+  }
+  const top = S.tracker.filter((r) => r.score != null && !["Applied", "Skipped"].includes(jobStatus(r)) && !/skip|discard|reject/i.test(r.status))
+    .sort((a, b) => b.score - a.score).slice(0, 6);
+  const tj = $("#topJobs"); tj.replaceChildren();
+  if (!top.length) tj.append(el("div", "empty", "No scored jobs waiting."));
+  for (const r of top) tj.append(jobCard(r));
+}
+
+function jobCard(row) {
+  const c = el("div", "jc"); const t = el("div", "top");
+  const left = el("div"); left.append(el("div", "t", row.company), el("div", "sub", row.role));
+  t.append(left, el("span", "score " + scoreCls(row.score), row.score ?? "—")); c.append(t);
+  const m = el("div", "meta"); const st = jobStatus(row); m.append(el("span", stCls(st), st)); const w = where(row); if (w) m.append(el("span", null, w)); c.append(m);
+  const acts = el("div", "acts"); addOpenButtons(acts, row); const more = el("button", "btn sm", "Details"); more.onclick = () => openDrawer(row); acts.append(more); c.append(acts);
+  return c;
+}
+function addOpenButtons(box, row) {
+  const ev = S.evalByNum[row.num];
+  if (row.report) { const b = el("button", "btn sm", "Report"); b.onclick = (e) => { e.stopPropagation(); openFile(row.report); }; box.append(b); }
+  if (ev?.cv_pdf) { const b = el("button", "btn sm", "CV"); b.onclick = (e) => { e.stopPropagation(); openFile(ev.cv_pdf); }; box.append(b); }
+  const u = safeUrl(ev?.employer_url) || safeUrl(row.url) || safeUrl(ev?.url);
+  if (u) { const a = el("a", "btn sm", "Posting"); a.href = u; a.target = "_blank"; a.rel = "noopener"; a.onclick = (e) => e.stopPropagation(); box.append(a); }
+}
+
+function renderJobs() {
+  const sel = $("#fStatus"); const cur = sel.value; const statuses = [...new Set(S.tracker.map(jobStatus))].sort();
+  sel.replaceChildren(el("option", null, "All statuses")); sel.firstChild.value = "";
+  for (const s of statuses) { const o = el("option", null, s); o.value = s; sel.append(o); } sel.value = statuses.includes(cur) ? cur : "";
+  drawJobs();
+}
+function drawJobs() {
+  const q = $("#q").value.trim().toLowerCase(); const fs = $("#fStatus").value; const min = parseFloat($("#fScore").value);
+  const ds = daySet($("#fDate").value || "all");
+  let rows = S.tracker.map((r) => ({ r, st: jobStatus(r), w: where(r) }))
+    .filter(({ r, st, w }) => (!fs || st === fs) && (r.score ?? 0) >= min && (!ds || ds.has(r.date)) && (!q || [r.company, r.role, r.notes, w].join(" ").toLowerCase().includes(q)));
+  const key = { num: (x) => x.r.num, company: (x) => x.r.company.toLowerCase(), score: (x) => x.r.score ?? -1, status: (x) => x.st, where: (x) => x.w, date: (x) => x.r.date };
+  rows.sort((a, b) => { const ka = key[sortKey](a), kb = key[sortKey](b); return (ka > kb ? 1 : ka < kb ? -1 : 0) * sortDir; });
+  const body = $("#jobsBody"); body.replaceChildren();
+  for (const { r, st, w } of rows) {
+    const tr = el("tr"); tr.tabIndex = 0; tr.onclick = () => openDrawer(r); tr.onkeydown = (e) => { if (e.key === "Enter") openDrawer(r); };
+    const co = el("td", "co"); co.append(el("div", null, r.company), el("div", "role", r.role));
+    const sc = el("td"); sc.append(el("span", "score " + scoreCls(r.score), r.score ?? "—"));
+    const stt = el("td"); stt.append(el("span", stCls(st), st));
+    const lk = el("td"); const box = el("div", "links"); addOpenButtons(box, r); lk.append(box);
+    tr.append(el("td", "num mono", r.num), co, sc, stt, el("td", "sub", w), el("td", "num sub", r.date), lk); body.append(tr);
+  }
+  if (!rows.length) { const tr = el("tr"); const td = el("td", "sub", "No jobs match."); td.colSpan = 7; tr.append(td); body.append(tr); }
+  $("#jobsShown").textContent = `${rows.length} of ${S.tracker.length}`;
+}
+
+function reviewCard(j, mode) {
+  const c = el("div", "jc"); const t = el("div", "top"); const left = el("div");
+  left.append(el("div", "t", j.company || "Unknown company"), el("div", "sub", j.title || ""));
+  t.append(left, el("span", "score " + scoreCls(num(j.score)), num(j.score) ?? "—")); c.append(t);
+  const m = el("div", "meta");
+  if (j.location) m.append(el("span", null, j.location));
+  if (j.fact_check) m.append(el("span", "status " + (j.fact_check === "pass" ? "st-applied" : "st-filled"), "Fact check: " + j.fact_check));
+  if (j.contact_email) m.append(el("span", "mono", j.contact_email));
+  c.append(m);
+  const acts = el("div", "acts");
+  if (mode === "pending") {
+    const a = el("button", "btn sm primary", "Approve"); a.onclick = () => decide("approve", j.job_id, false, a);
+    acts.append(a);
+    if (j.contact_email) { const ae = el("button", "btn sm", "Approve + email"); ae.onclick = () => decide("approve", j.job_id, true, ae); acts.append(ae); }
+    const s = el("button", "btn sm danger", "Skip"); s.onclick = () => decide("skip", j.job_id, false, s); acts.append(s);
+  }
+  if (j.report) { const b = el("button", "btn sm", "Report"); b.onclick = () => openFile(j.report); acts.append(b); }
+  if (j.cv_pdf) { const b = el("button", "btn sm", "CV"); b.onclick = () => openFile(j.cv_pdf); acts.append(b); }
+  const u = safeUrl(j.employer_url) || safeUrl(j.url); if (u) { const a = el("a", "btn sm", "Posting"); a.href = u; a.target = "_blank"; a.rel = "noopener"; acts.append(a); }
+  c.append(acts); return c;
+}
+function renderReview(pend) {
+  const p = $("#pending"); p.replaceChildren();
+  if (!pend.length) p.append(el("div", "empty", "Nothing waiting. New jobs land here after a run tailors and fact-checks them."));
+  for (const j of pend) p.append(reviewCard(j, "pending"));
+  const a = $("#approved"); a.replaceChildren(); const ids = approvedNotApplied();
+  if (!ids.length) a.append(el("div", "empty", "No approved jobs waiting to be applied."));
+  for (const id of ids) {
+    const j = S.review[id] || S.evalById[id] || { job_id: id, company: id };
+    const card = reviewCard(j, "approved"); const res = S.applyRes[id];
+    if (res) card.querySelector(".meta").prepend(el("span", stCls(res.status), "Last try: " + res.status));
+    a.append(card);
+  }
+  const at = $("#attempts"); at.replaceChildren(); const entries = Object.entries(S.applyRes);
+  if (!entries.length) at.append(el("div", "empty", "No application attempts logged yet."));
+  for (const [id, r] of entries) {
+    const j = S.review[id] || S.evalById[id] || {}; const c = el("div", "jc");
+    const t = el("div", "top"); const left = el("div"); left.append(el("div", "t", j.company || id), el("div", "sub", j.title || ""));
+    t.append(left, el("span", stCls(r.status === "submitted" ? "applied" : r.status), r.status)); c.append(t);
+    const m = el("div", "meta"); m.append(el("span", null, fmtTime(Date.parse(r.ts))));
+    if (r.host) m.append(el("span", null, r.host)); if (r.attempts > 1) m.append(el("span", null, r.attempts + " tries")); c.append(m);
+    if (r.unanswered?.length) c.append(el("div", "sub", "Missing answers: " + r.unanswered.join(", ")));
+    if (r.notes) c.append(el("div", "sub", r.notes));
+    at.append(c);
+  }
+}
+
+function renderEmails() {
+  const body = $("#mailBody"); body.replaceChildren(); const items = Object.entries(S.sched);
+  if (!items.length) { const tr = el("tr"); const td = el("td", "sub", "No scheduled emails."); td.colSpan = 6; tr.append(td); body.append(tr); }
+  for (const [id, m] of items) {
+    const j = S.review[id] || S.evalById[id] || {}; const tr = el("tr"); tr.style.cursor = "default";
+    const cv = el("td"); if (m.attachment) { const b = el("button", "btn sm", "CV"); b.onclick = () => openFile(m.attachment); cv.append(b); }
+    const st = el("td"); st.append(el("span", stCls(m.status === "scheduled" ? "applied" : m.status), m.status));
+    tr.append(el("td", "mono", m.to), el("td", null, m.subject), el("td", "sub", j.company || id), el("td", "num sub", m.scheduled_for), st, cv);
+    body.append(tr);
+  }
+  const d = $("#drafts"); d.replaceChildren(); const rest = Object.entries(S.drafts).filter(([id]) => !S.sched[id]);
+  if (!rest.length) d.append(el("div", "empty", "Every draft is scheduled."));
+  for (const [id, m] of rest) {
+    const c = el("div", "jc"); const j = S.review[id] || S.evalById[id] || {};
+    c.append(el("div", "t", j.company || id), el("div", "mono", m.to || "no address"), el("div", "sub", m.subject || ""));
+    const dec = S.decisions[id]; c.append(el("div", "meta", "Email decision: " + (dec ? dec.decision : "not cleared")));
+    d.append(c);
+  }
+}
+
+function renderLog() {
+  const lines = S.log.split("\n"); $("#log").textContent = lines.slice(-120).join("\n") || "No run notes yet.";
+  const lg = $("#log"); lg.scrollTop = lg.scrollHeight;
+  const body = $("#srcBody"); body.replaceChildren();
+  if (!S.finderReport.length) { const tr = el("tr"); const td = el("td", "sub", "No finder report."); td.colSpan = 4; tr.append(td); body.append(tr); }
+  for (const r of S.finderReport) { const tr = el("tr"); tr.style.cursor = "default"; tr.append(el("td", "mono", r.source), el("td", null, r.status), el("td", "num", r.count ?? 0), el("td", "sub", r.note || "")); body.append(tr); }
+}
+
+/* ---------- drawer ---------- */
+function openDrawer(row) {
+  const ev = S.evalByNum[row.num] || {}; const d = $("#drawer"); d.replaceChildren();
+  const head = el("div", "row"); const ttl = el("div"); ttl.append(el("h2", null, row.company), el("div", "sub", row.role));
+  const close = el("button", "btn sm", "Close"); close.onclick = () => (d.hidden = true); head.append(ttl, el("div", "spacer"), close); d.append(head);
+  const acts = el("div", "links"); addOpenButtons(acts, row); d.append(acts);
+  const kv = el("dl", "kv"); const put = (k, v) => { if (v == null || v === "") return; kv.append(el("dt", null, k), el("dd", null, v)); };
+  put("Tracker #", row.num); put("Score", row.scoreText); put("Status", jobStatus(row)); put("Recommendation", ev.recommendation);
+  put("Legitimacy", ev.legitimacy); put("Where", where(row)); put("Region", ev.region); put("Posted", ev.posted_date); put("Source", ev.source);
+  put("Still open", ev.verification?.status ? ev.verification.status + (ev.verification.reason ? " — " + ev.verification.reason : "") : null);
+  put("Contact", ev.contact_email ? ev.contact_email + (ev.verified_mailbox ? " (verified)" : " (unverified)") : null);
+  put("Fact check", ev.fact_check); put("Needs you", ev.needs_confirmation); put("Notes", row.notes);
+  d.append(kv); d.hidden = false; close.focus();
+}
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") $("#drawer").hidden = true; });
+
+/* ---------- actions ---------- */
+async function run(args) {
+  const py = `${S.homeAbs}/.venv/bin/python`; const q = (s) => "'" + String(s).replace(/'/g, "'\\''") + "'";
+  const cmd = `ALFRED_HOME=${q(S.homeAbs)} ${q(py)} scripts/alfred_cli.py ${args.map(q).join(" ")}`;
+  const r = await desktop.childProcess.exec(cmd, { cwd: S.homeAbs, timeout: 60000 });
+  if (r.code !== 0) throw new Error((r.stderr || r.stdout || "exit " + r.code).trim().split("\n").pop());
+  return r.stdout.trim();
+}
+async function decide(kind, id, email, btn) {
+  btn.disabled = true;
+  try { await run(kind === "approve" ? ["approve", id, ...(email ? ["--email"] : [])] : ["skip", id]);
+    toast(kind === "approve" ? (email ? "Approved, email cleared" : "Approved") : "Skipped"); await load(true);
+  } catch (e) { toast("Could not " + kind + ": " + e.message, true); btn.disabled = false; }
+}
+async function togglePause() {
+  const b = $("#pauseBtn"); b.disabled = true;
+  try { await run([S.paused ? "resume" : "pause"]); toast(S.paused ? "Resumed. The next run may apply approved jobs." : "Paused. Nothing will be applied."); await load(true); }
+  catch (e) { toast("Could not change pause: " + e.message, true); b.disabled = false; }
+}
+async function openFile(rel) {
+  const p = rel.startsWith("/") ? rel : `${S.homeAbs}/${rel}`;
+  try { await desktop.shell.openPath(p); } catch (e) { toast("Could not open " + rel.split("/").pop() + ": " + e.message, true); }
+}
+
+/* ---------- navigation ---------- */
+const VIEWS = ["overview", "jobs", "review", "emails", "log"];
+function show(view) {
+  if (!VIEWS.includes(view)) view = "overview";
+  for (const v of VIEWS) $("#v-" + v).hidden = v !== view;
+  for (const t of document.querySelectorAll(".tab")) t.setAttribute("aria-selected", String(t.dataset.view === view));
+  if (location.hash !== "#" + view) history.replaceState(null, "", "#" + view);
+}
+document.querySelectorAll(".tab").forEach((t) => (t.onclick = () => show(t.dataset.view)));
+document.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => show(b.dataset.go)));
+window.addEventListener("hashchange", () => show(location.hash.slice(1)));
+document.querySelectorAll("th[data-sort]").forEach((th) => (th.onclick = () => { const k = th.dataset.sort; sortDir = sortKey === k ? -sortDir : (k === "score" ? -1 : 1); sortKey = k; drawJobs(); }));
+["q", "fStatus", "fScore", "fDate"].forEach((id) => $("#" + id).addEventListener("input", drawJobs));
+document.querySelectorAll("#period button").forEach((b) => (b.onclick = () => {
+  period = b.dataset.p; try { localStorage.setItem("alfred.period", period); } catch {}
+  renderOverview(pendingReview());
+}));
+$("#periodJobs").onclick = () => { $("#fDate").value = period === "all" ? "" : period; $("#fStatus").value = ""; $("#fScore").value = "0"; drawJobs(); show("jobs"); };
+
+/* ---------- boot ---------- */
+async function start() {
+  for (const v of VIEWS) $("#v-" + v).hidden = true;
+  $("#v-access").hidden = true;
+  const st = await desktop.permissions.state("full-access").catch(() => "unavailable");
+  if (st !== "granted") {
+    $("#v-access").hidden = false;
+    $("#accessNote").textContent = st === "denied" ? "Access was turned off. Turn it on in the app's permissions." : st === "unavailable" ? "Access is not available yet. Try again in a moment." : "";
+    $("#manageBtn").hidden = st !== "denied";
+    return;
+  }
+  S.homeAbs = (await desktop.os.homedir()) + "/Documents/WarmApply";
+  try { S.homeAbs = await desktop.fs.realpath(S.homeAbs); } catch {}
+  $("#homeLabel").textContent = S.homeAbs;
+  show(location.hash.slice(1) || "overview");
+  await load(true);
+  setInterval(() => load(false), 15000);
+}
+$("#grantBtn").onclick = async () => {
+  try { const r = await desktop.permissions.request(["full-access"]); if (r["full-access"] === "granted") start(); else { $("#accessNote").textContent = "Alfred needs access to read its files."; $("#manageBtn").hidden = false; } }
+  catch (e) { $("#accessNote").textContent = e.message; }
+};
+$("#manageBtn").onclick = () => desktop.permissions.manage().then(start).catch(() => {});
+$("#refreshBtn").onclick = () => load(true);
+$("#pauseBtn").onclick = togglePause;
+$("#copyRun").onclick = async () => { try { await navigator.clipboard.writeText($("#runPrompt").textContent); toast("Copied"); } catch { const r = document.createRange(); r.selectNodeContents($("#runPrompt")); getSelection().removeAllRanges(); getSelection().addRange(r); toast("Selected, press Cmd+C"); } };
+$("#openDash").onclick = () => openFile("output/reports/dashboard.html");
+$("#openFolder").onclick = () => desktop.shell.showItemInFolder(S.homeAbs + "/data").catch((e) => toast(e.message, true));
+
+async function boot() {
+  desktop = window.claude ? await window.claude.use("desktop") : null;
+  if (!desktop?.fs) {
+    const ib = $("#installBtn");
+    if ((await desktop?.install?.state().catch(() => "unavailable")) === "available") {
+      ib.hidden = false; $("#gateNote").textContent = "Installing adds Alfred to your Dock. It asks once for access to its folder.";
+      ib.onclick = () => desktop.install.request().catch(() => {});
+    }
+    return;
+  }
+  $("#gate").hidden = true; $("#app").hidden = false;
+  desktop.app.dock.setIcon(drawIcon()).catch(() => {});
+  desktop.window.setOptions(WINDOW).catch(() => {});
+  start();
+}
+boot();
+</script>

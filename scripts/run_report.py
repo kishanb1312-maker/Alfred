@@ -36,6 +36,18 @@ import paths  # noqa: E402
 import review_store as rs  # noqa: E402
 
 
+def _text(v: Any) -> Optional[str]:
+    """Aside returns unanswered fields and notes as strings, lists or {field, required} objects."""
+    if v is None or isinstance(v, str):
+        return v
+    if isinstance(v, dict):
+        label = v.get("field") or v.get("question") or v.get("label") or json.dumps(v, ensure_ascii=False)
+        return f"{label} (required)" if v.get("required") else str(label)
+    if isinstance(v, (list, tuple)):
+        return " ".join(t for t in (_text(x) for x in v) if t)
+    return str(v)
+
+
 def _read(name: str, default: Any) -> Any:
     try:
         with open(os.path.join(paths.data_dir(), name), "r", encoding="utf-8") as fh:
@@ -102,7 +114,7 @@ def collect() -> Dict[str, Any]:
             "apply_status": res.get("status") or ("queued" if jid in rs.approved_queue() else "—"),
             "host": res.get("host"), "applied_at": res.get("ts") if res.get("status") == "submitted" else None,
             "confirmation": res.get("confirmation"), "final_url": res.get("final_url") or j.get("employer_url") or j.get("url"),
-            "unanswered": res.get("unanswered") or [], "notes": res.get("notes"),
+            "unanswered": [_text(u) for u in res.get("unanswered") or []], "notes": _text(res.get("notes")),
             "email": (f"scheduled {em.get('scheduled_for')} → {em.get('to')}" if em.get("status") == "scheduled"
                       else f"sent → {sm.get('to')}" if sm.get("status") == "SENT"
                       else (em.get("status") or ("draft" if rs.load_draft(jid) else "—"))),
